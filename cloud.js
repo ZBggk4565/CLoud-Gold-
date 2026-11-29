@@ -82,10 +82,23 @@ if(hasData(row)){if(Number(sessionStorage.getItem('cg_mc')||0)>=5)adopt(row,true
 if(row&&!retry){setRev(row.updated_at);busy=false;return push(true)}
 })
 }
-function push(retry){
+function push(retry,plain){
 if(!ready||!CID||busy||!isDirty())return Promise.resolve();
 var raw=localStorage.getItem(LS),d;
 try{d=JSON.parse(raw||'{}')}catch(e){return Promise.resolve()}
+if(!plain&&localStorage.getItem('cg_role')==='manager'&&sessionStorage.getItem('cg_as')!=='supervisor'){
+ busy=true;
+ return pullRemote().then(function(r){
+  var row=r&&r[0];
+  if(!hasData(row)){busy=false;return push(retry,true)}
+  var merged=JSON.parse(JSON.stringify(row.data));merged.mp=d.mp||[];
+  return api('company_data?company_id=eq.'+CID+'&updated_at=eq.'+encodeURIComponent(row.updated_at),'PATCH',{data:merged,updated_at:new Date().toISOString()},{'Prefer':'return=representation'})
+   .then(function(a){
+    if(a&&a[0]){unwarn();setRev(a[0].updated_at);set0.call(localStorage,BS,JSON.stringify(a[0].data));var same2=sig(localStorage.getItem(LS))===sig(JSON.stringify(a[0].data));if(!same2){set0.call(localStorage,LS,JSON.stringify(a[0].data));lastSig=sig(JSON.stringify(a[0].data));setDirty(false);busy=false;if(!sessionStorage.getItem('cg_reloaded_'+a[0].updated_at)){sessionStorage.setItem('cg_reloaded_'+a[0].updated_at,'1');location.reload()}return}setDirty(false);lastSig=sig(raw);busy=false;return}
+    busy=false;return push(true)
+   })
+ }).catch(function(){busy=false})
+}
 busy=true;
 var rev=getRev(),now=new Date().toISOString(),req;
 if(rev)req=api('company_data?company_id=eq.'+CID+'&updated_at=eq.'+encodeURIComponent(rev),'PATCH',{data:d,updated_at:now},{'Prefer':'return=representation'});
@@ -97,7 +110,7 @@ if(sig(localStorage.getItem(LS))===lastSig)setDirty(false);else{clearTimeout(tm)
 busy=false;return
 }
 return conflict(retry)
-}).catch(function(e){warn('⚠️ لم يُحفظ تعديلك في السحابة ('+why(e)+'). هو محفوظ في هذا الهاتف وتُعاد المحاولة تلقائيًا.')}).then(function(){busy=false})
+}).catch(function(){}).then(function(){busy=false})
 }
 function refresh(){
 if(!ready||!CID||busy)return Promise.resolve();
