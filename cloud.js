@@ -46,6 +46,20 @@ else if(r!==undefined){out[k]=r}else{out[k]=l}
 }
 return out
 }
+function numOf(s){var m=/(\d{5})/.exec(String(s||''));return m?Number(m[1]):0}
+function renumber(e,max){var m=/(\d{5})/.exec(String(e.no||''));if(!m)return e;var x=JSON.parse(JSON.stringify(e));x.no=String(x.no).replace(/\d{5}/,String(max+1).padStart(5,'0'));return x}
+function uniqueMp(serverMp,localMp){
+ var seen={},max=0,out=[];
+ (serverMp||[]).forEach(function(x){seen[String(x.no)]=1;max=Math.max(max,numOf(x.no))});
+ (localMp||[]).forEach(function(x){max=Math.max(max,numOf(x.no))});
+ var sj={};(serverMp||[]).forEach(function(x){sj[JSON.stringify(x)]=1});
+ (localMp||[]).forEach(function(x){
+  if(sj[JSON.stringify(x)]){out.push(x);return}
+  if(seen[String(x.no)]){max++;x=renumber(x,max-1)}
+  seen[String(x.no)]=1;max=Math.max(max,numOf(x.no));out.push(x)
+ });
+ return out
+}
 function sig(v){return String(v||'').replace(/"tab":\d+,?/g,'')}
 function getRev(){return localStorage.getItem(RV)}
 function setRev(v){set0.call(localStorage,RV,v)}
@@ -91,7 +105,7 @@ if(!plain&&localStorage.getItem('cg_role')==='manager'&&sessionStorage.getItem('
  return pullRemote().then(function(r){
   var row=r&&r[0];
   if(!hasData(row)){busy=false;return push(retry,true)}
-  var merged=JSON.parse(JSON.stringify(row.data));merged.mp=d.mp||[];
+  var merged=JSON.parse(JSON.stringify(row.data));merged.mp=uniqueMp(row.data.mp,d.mp||[]);
   return api('company_data?company_id=eq.'+CID+'&updated_at=eq.'+encodeURIComponent(row.updated_at),'PATCH',{data:merged,updated_at:new Date().toISOString()},{'Prefer':'return=representation'})
    .then(function(a){
     if(a&&a[0]){unwarn();setRev(a[0].updated_at);set0.call(localStorage,BS,JSON.stringify(a[0].data));var same2=sig(localStorage.getItem(LS))===sig(JSON.stringify(a[0].data));if(!same2){set0.call(localStorage,LS,JSON.stringify(a[0].data));lastSig=sig(JSON.stringify(a[0].data));setDirty(false);busy=false;if(!sessionStorage.getItem('cg_reloaded_'+a[0].updated_at)){sessionStorage.setItem('cg_reloaded_'+a[0].updated_at,'1');location.reload()}return}setDirty(false);lastSig=sig(raw);busy=false;return}
