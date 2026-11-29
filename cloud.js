@@ -1,7 +1,7 @@
 (function(){
 var U='https://eijqkqdjkgfseykghofj.supabase.co';
 var K='sb_publishable_1eapR9qprPKILPltpiNwaQ_aevcqLr6';
-var LS='cg1',SK='cg_sess',FL='cg_synced',RV='cg_rev',DY='cg_dirty';
+var LS='cg1',SK='cg_sess',FL='cg_synced',RV='cg_rev',DY='cg_dirty',BS='cg_base';
 var set0=Storage.prototype.setItem;
 var S=null,CID=null,ready=false,tm=null,ov=null,busy=false,lastSig='';
 try{S=JSON.parse(localStorage.getItem(SK))}catch(e){}
@@ -14,9 +14,38 @@ if(Date.now()<S.exp)return Promise.resolve(S.at);
 return fetch(U+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:H(),body:JSON.stringify({refresh_token:S.rt})}).then(J).then(function(d){if(!d.access_token)throw 0;keep(d);return S.at})
 }
 function api(p,m,b,x){
-return tok().then(function(t){var h=H(t);if(x)for(var k in x)h[k]=x[k];return fetch(U+'/rest/v1/'+p,{method:m||'GET',headers:h,body:b?JSON.stringify(b):undefined})}).then(function(r){if(!r.ok)throw r.status;return J(r)})
+return tok().then(function(t){var h=H(t);if(x)for(var k in x)h[k]=x[k];return fetch(U+'/rest/v1/'+p,{method:m||'GET',headers:h,body:b?JSON.stringify(b):undefined})}).then(function(r){if(!r.ok)return J(r).then(function(j){var e=new Error(String(j&&(j.message||j.hint)||''));e.status=r.status;e.code=j&&j.code;throw e});return J(r)})
 }
 /* ---- حماية المزامنة: لا كتابة فوق ما تغيّر في السحابة، ولا رفع نسخة فارغة ---- */
+var wn=null;
+function warn(t){
+if(!wn){wn=document.createElement('div');wn.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:99998;background:#fdecea;color:#8a1c12;padding:10px 12px;font-size:13px;text-align:center;direction:rtl;font-family:system-ui,Tahoma,Arial,sans-serif;border-top:1px solid #e0a39c';wn.onclick=function(){if(wn){wn.remove();wn=null}};document.body.appendChild(wn)}
+wn.textContent=t
+}
+function unwarn(){if(wn){wn.remove();wn=null}}
+function why(e){return e&&e.status?'رمز '+e.status+(e.code?' / '+e.code:'')+(e.message?': '+e.message:''):'لا اتصال بالسحابة'}
+function same(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+/* دمج ثلاثي: الأساس (آخر ما اتفق عليه) + تعديلي + ما في السحابة، مفتاحًا مفتاحًا */
+function mergeData(base,local,remote){
+var out={},keys={},k;
+[base,local,remote].forEach(function(o){for(k in (o||{}))keys[k]=1});
+for(k in keys){
+var b=base?base[k]:undefined,l=local[k],r=remote[k];
+if(same(l,r)){if(l!==undefined)out[k]=l;continue}
+if(base&&same(l,b)){if(r!==undefined)out[k]=r;continue}
+if(base&&same(r,b)){if(l!==undefined)out[k]=l;continue}
+if(Array.isArray(l)&&Array.isArray(r)){
+var bs={},rs={},ls={},m=r.slice();
+if(Array.isArray(b))b.forEach(function(x){bs[JSON.stringify(x)]=1});
+r.forEach(function(x){rs[JSON.stringify(x)]=1});
+l.forEach(function(x){ls[JSON.stringify(x)]=1});
+l.forEach(function(x){var s=JSON.stringify(x);if(!rs[s]&&!bs[s])m.push(x)});
+out[k]=m.filter(function(x){var s=JSON.stringify(x);return !(bs[s]&&!ls[s])});
+}else if(typeof l==='number'&&typeof r==='number'){out[k]=Math.max(l,r)}
+else if(r!==undefined){out[k]=r}else{out[k]=l}
+}
+return out
+}
 function sig(v){return String(v||'').replace(/"tab":\d+,?/g,'')}
 function getRev(){return localStorage.getItem(RV)}
 function setRev(v){set0.call(localStorage,RV,v)}
@@ -28,16 +57,28 @@ function adopt(row,note){
 var cur=localStorage.getItem(LS);
 if(cur&&cur!==JSON.stringify(row.data))set0.call(localStorage,'cg_prev',JSON.stringify({t:Date.now(),d:cur}));
 set0.call(localStorage,LS,JSON.stringify(row.data));
-setRev(row.updated_at);setDirty(false);
+setRev(row.updated_at);setDirty(false);set0.call(localStorage,BS,JSON.stringify(row.data));
 sessionStorage.setItem(FL,'1');
 if(note)sessionStorage.setItem('cg_note','1');
+location.reload()
+}
+function mergeIn(row){
+var local={},base=null;
+try{local=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
+try{base=JSON.parse(localStorage.getItem(BS))}catch(e){}
+set0.call(localStorage,'cg_conflict',JSON.stringify({t:Date.now(),d:localStorage.getItem(LS)}));
+set0.call(localStorage,LS,JSON.stringify(mergeData(base,local,row.data)));
+set0.call(localStorage,BS,JSON.stringify(row.data));
+setRev(row.updated_at);setDirty(true);
+sessionStorage.setItem(FL,'1');sessionStorage.setItem('cg_note','m');
+var n=Number(sessionStorage.getItem('cg_mc')||0)+1;sessionStorage.setItem('cg_mc',String(n));
 location.reload()
 }
 function conflict(retry){
 set0.call(localStorage,'cg_conflict',JSON.stringify({t:Date.now(),d:localStorage.getItem(LS)}));
 return pullRemote().then(function(r){
 var row=r&&r[0];
-if(hasData(row)){adopt(row,true);return}
+if(hasData(row)){if(Number(sessionStorage.getItem('cg_mc')||0)>=5)adopt(row,true);else mergeIn(row);return}
 if(row&&!retry){setRev(row.updated_at);busy=false;return push(true)}
 })
 }
@@ -51,12 +92,12 @@ if(rev)req=api('company_data?company_id=eq.'+CID+'&updated_at=eq.'+encodeURIComp
 else req=api('company_data?on_conflict=company_id','POST',[{company_id:CID,data:d,updated_at:now}],{'Prefer':'resolution=ignore-duplicates,return=representation'});
 return req.then(function(a){
 if(a&&a[0]){
-setRev(a[0].updated_at);lastSig=sig(raw);
+unwarn();setRev(a[0].updated_at);lastSig=sig(raw);set0.call(localStorage,BS,raw);sessionStorage.removeItem('cg_mc');
 if(sig(localStorage.getItem(LS))===lastSig)setDirty(false);else{clearTimeout(tm);tm=setTimeout(function(){push()},500)}
 busy=false;return
 }
 return conflict(retry)
-}).catch(function(){}).then(function(){busy=false})
+}).catch(function(e){warn('⚠️ لم يُحفظ تعديلك في السحابة ('+why(e)+'). هو محفوظ في هذا الهاتف وتُعاد المحاولة تلقائيًا.')}).then(function(){busy=false})
 }
 function refresh(){
 if(!ready||!CID||busy)return Promise.resolve();
@@ -83,10 +124,11 @@ refresh()
 function box(h){if(!ov){ov=document.createElement('div');ov.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:#faf7f0;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:system-ui,Tahoma,Arial,sans-serif;color:#2a2418';document.body.appendChild(ov)}ov.innerHTML=h}
 function done(){if(ov){ov.remove();ov=null}}
 function note(){
-if(!sessionStorage.getItem('cg_note'))return;
+var kind=sessionStorage.getItem('cg_note');
+if(!kind)return;
 sessionStorage.removeItem('cg_note');
 var n=document.createElement('div');
-n.textContent='⚠️ تغيّرت البيانات من جهاز آخر فتم تحديثها هنا. نسخة تعديلك الأخير محفوظة احتياطيًا في هذا الهاتف.';
+n.textContent=kind==='m'?'ℹ️ تغيّرت البيانات من جهاز آخر، فدُمج تعديلك معها ولم يضِع شيء.':'⚠️ تغيّرت البيانات من جهاز آخر فتم تحديثها هنا. نسخة تعديلك الأخير محفوظة احتياطيًا في هذا الهاتف.';
 n.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99998;background:#fff3cd;color:#5c4400;padding:10px 12px;font-size:14px;text-align:center;direction:rtl;font-family:system-ui,Tahoma,Arial,sans-serif;border-bottom:1px solid #e0c36a';
 n.onclick=function(){n.remove()};
 document.body.appendChild(n);
@@ -108,10 +150,10 @@ var b=document.createElement('button');b.textContent='خروج ☁';
 b.style.cssText='position:fixed;top:6px;left:6px;z-index:60;font-size:11px;padding:3px 8px;border:1px solid #e6dcc3;border-radius:10px;background:#fff;color:#7a6f5a;opacity:.8';
 b.onclick=function(){if(!confirm('تسجيل الخروج؟'))return;clearTimeout(tm);push().then(function(){
 if(isDirty()&&!confirm('لم تُحفظ آخر تعديلاتك في السحابة (قد يكون الإنترنت ضعيفًا). الخروج الآن قد يفقدها. هل تخرج رغم ذلك؟'))return;
-localStorage.removeItem(SK);localStorage.removeItem(LS);localStorage.removeItem('cg_role');localStorage.removeItem(RV);localStorage.removeItem(DY);sessionStorage.removeItem('cg_as');sessionStorage.removeItem(FL);location.reload()})};
+localStorage.removeItem(SK);localStorage.removeItem(LS);localStorage.removeItem('cg_role');localStorage.removeItem(RV);localStorage.removeItem(DY);localStorage.removeItem(BS);sessionStorage.removeItem('cg_as');sessionStorage.removeItem(FL);location.reload()})};
 document.body.appendChild(b)
 }
-function go(){lastSig=sig(localStorage.getItem(LS));ready=true;if(window.cgApply)window.cgApply();done();out();note()}
+function go(){lastSig=sig(localStorage.getItem(LS));if(!localStorage.getItem(BS)&&!isDirty())set0.call(localStorage,BS,localStorage.getItem(LS));ready=true;if(window.cgApply)window.cgApply();done();out();note()}
 function boot(){
 box('<p>جاري المزامنة...</p>');
 api('profiles?select=company_id,role&user_id=eq.'+S.uid).then(function(a){
@@ -122,8 +164,8 @@ var row=r&&r[0],rev=getRev(),dirty=isDirty();
 if(hasData(row)){
 if(row.updated_at===rev){go();if(dirty)push();return}
 if(!rev||!dirty){adopt(row,false);return}
-set0.call(localStorage,'cg_conflict',JSON.stringify({t:Date.now(),d:localStorage.getItem(LS)}));
-adopt(row,true);return
+if(Number(sessionStorage.getItem('cg_mc')||0)>=5){set0.call(localStorage,'cg_conflict',JSON.stringify({t:Date.now(),d:localStorage.getItem(LS)}));adopt(row,true)}else mergeIn(row);
+return
 }
 if(row)setRev(row.updated_at);else localStorage.removeItem(RV);
 setDirty(true);go();push()
