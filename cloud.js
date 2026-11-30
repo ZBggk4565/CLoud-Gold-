@@ -60,7 +60,9 @@ function uniqueMp(serverMp,localMp){
  });
  return out
 }
-function sig(v){return String(v||'').replace(/"tab":\d+,?/g,'')}
+function withTab(data){var cur={};try{cur=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}var o=JSON.parse(JSON.stringify(data||{}));delete o.tab;if(cur.tab!==undefined)o.tab=cur.tab;return o}
+function noTab(d){var o=JSON.parse(JSON.stringify(d||{}));delete o.tab;return o}
+function sig(v){try{var o=JSON.parse(String(v||'{}'));delete o.tab;return JSON.stringify(o)}catch(e){return String(v||'')}}
 function getRev(){return localStorage.getItem(RV)}
 function setRev(v){set0.call(localStorage,RV,v)}
 function setDirty(v){set0.call(localStorage,DY,v?'1':'0')}
@@ -70,7 +72,7 @@ function pullRemote(){return api('company_data?select=data,updated_at&company_id
 function adopt(row,note){
 var cur=localStorage.getItem(LS);
 if(cur&&cur!==JSON.stringify(row.data))set0.call(localStorage,'cg_prev',JSON.stringify({t:Date.now(),d:cur}));
-set0.call(localStorage,LS,JSON.stringify(row.data));
+set0.call(localStorage,LS,JSON.stringify(withTab(row.data)));
 setRev(row.updated_at);setDirty(false);set0.call(localStorage,BS,JSON.stringify(row.data));
 sessionStorage.setItem(FL,'1');
 if(note)sessionStorage.setItem('cg_note','1');
@@ -81,7 +83,7 @@ var local={},base=null;
 try{local=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
 try{base=JSON.parse(localStorage.getItem(BS))}catch(e){}
 set0.call(localStorage,'cg_conflict',JSON.stringify({t:Date.now(),d:localStorage.getItem(LS)}));
-set0.call(localStorage,LS,JSON.stringify(mergeData(base,local,row.data)));
+set0.call(localStorage,LS,JSON.stringify(withTab(mergeData(noTab(base),noTab(local),noTab(row.data)))));
 set0.call(localStorage,BS,JSON.stringify(row.data));
 setRev(row.updated_at);setDirty(true);
 sessionStorage.setItem(FL,'1');sessionStorage.setItem('cg_note','m');
@@ -99,7 +101,7 @@ if(row&&!retry){setRev(row.updated_at);busy=false;return push(true)}
 function push(retry,plain){
 if(!ready||!CID||busy||!isDirty())return Promise.resolve();
 var raw=localStorage.getItem(LS),d;
-try{d=JSON.parse(raw||'{}')}catch(e){return Promise.resolve()}
+try{d=noTab(JSON.parse(raw||'{}'))}catch(e){return Promise.resolve()}
 if(!plain&&localStorage.getItem('cg_role')==='manager'&&sessionStorage.getItem('cg_as')!=='supervisor'){
  busy=true;
  return pullRemote().then(function(r){
@@ -108,7 +110,7 @@ if(!plain&&localStorage.getItem('cg_role')==='manager'&&sessionStorage.getItem('
   var merged=JSON.parse(JSON.stringify(row.data));merged.mp=uniqueMp(row.data.mp,d.mp||[]);
   return api('company_data?company_id=eq.'+CID+'&updated_at=eq.'+encodeURIComponent(row.updated_at),'PATCH',{data:merged,updated_at:new Date().toISOString()},{'Prefer':'return=representation'})
    .then(function(a){
-    if(a&&a[0]){unwarn();setRev(a[0].updated_at);set0.call(localStorage,BS,JSON.stringify(a[0].data));var same2=sig(localStorage.getItem(LS))===sig(JSON.stringify(a[0].data));if(!same2){set0.call(localStorage,LS,JSON.stringify(a[0].data));lastSig=sig(JSON.stringify(a[0].data));setDirty(false);busy=false;if(!sessionStorage.getItem('cg_reloaded_'+a[0].updated_at)){sessionStorage.setItem('cg_reloaded_'+a[0].updated_at,'1');location.reload()}return}setDirty(false);lastSig=sig(raw);busy=false;return}
+    if(a&&a[0]){unwarn();setRev(a[0].updated_at);set0.call(localStorage,BS,JSON.stringify(a[0].data));var same2=sig(localStorage.getItem(LS))===sig(JSON.stringify(a[0].data));if(!same2){set0.call(localStorage,LS,JSON.stringify(withTab(a[0].data)));lastSig=sig(JSON.stringify(a[0].data));setDirty(false);busy=false;if(!sessionStorage.getItem('cg_reloaded_'+a[0].updated_at)){sessionStorage.setItem('cg_reloaded_'+a[0].updated_at,'1');location.reload()}return}setDirty(false);lastSig=sig(raw);busy=false;return}
     busy=false;return push(true)
    })
  }).catch(function(){busy=false})
