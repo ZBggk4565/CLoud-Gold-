@@ -71,6 +71,7 @@ function isDirty(){return localStorage.getItem(DY)==='1'}
 function hasData(row){return !!(row&&row.data&&Object.keys(row.data).length)}
 function pullRemote(){return api('company_data?select=data,updated_at&company_id=eq.'+CID)}
 function adopt(row,note){
+if(!note&&sig(localStorage.getItem(LS))===sig(JSON.stringify(withTab(row.data)))){setRev(row.updated_at);setDirty(false);set0.call(localStorage,BS,JSON.stringify(row.data));return}
 var cur=localStorage.getItem(LS);
 if(cur&&cur!==JSON.stringify(row.data))set0.call(localStorage,'cg_prev',JSON.stringify({t:Date.now(),d:cur}));
 set0.call(localStorage,LS,JSON.stringify(withTab(row.data)));
