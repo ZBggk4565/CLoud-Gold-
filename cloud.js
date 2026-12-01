@@ -176,7 +176,7 @@ box('<div style="width:100%;max-width:360px"><h2 style="text-align:center">Cloud
 document.getElementById('cgb').onclick=function(){
 var e=document.getElementById('cge').value.trim(),p=document.getElementById('cgp').value;
 document.getElementById('cgm').textContent='جاري الدخول...';
-fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:H(),body:JSON.stringify({email:e,password:p})}).then(J).then(function(d){
+fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:H(),body:JSON.stringify({email:e,password:p})}).then(J).then(function(d){if(!d.access_token){return login('رُفض الدخول: '+(d.error_code||d.msg||d.error_description||'بلا رمز'))}
 if(d.access_token){keep(d);boot()}else login('البريد أو كلمة المرور غير صحيحة')
 }).catch(function(){login('تعذّر الاتصال بالإنترنت')})
 }
