@@ -177,7 +177,7 @@ document.getElementById('cgb').onclick=function(){
 var e=document.getElementById('cge').value.trim(),p=document.getElementById('cgp').value;
 document.getElementById('cgm').textContent='جاري الدخول...';
 fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:H(),body:JSON.stringify({email:e,password:p})}).then(J).then(function(d){
-if(d.access_token){keep(d);boot()}else login('البريد أو كلمة المرور غير صحيحة')
+if(d.access_token){keep(d);localStorage.removeItem('cg_role');sessionStorage.removeItem('cg_as');boot()}else login('البريد أو كلمة المرور غير صحيحة')
 }).catch(function(){login('تعذّر الاتصال بالإنترنت')})
 }
 }
