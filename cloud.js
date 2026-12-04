@@ -194,7 +194,7 @@ function boot(){
 box('<p>جاري المزامنة...</p>');
 api('profiles?select=company_id,role&user_id=eq.'+S.uid).then(function(a){
 if(!a||!a[0]||!a[0].company_id){S=null;localStorage.removeItem(SK);localStorage.removeItem('cg_role');return login('هذا الحساب غير مربوط بشركة')}
-CID=a[0].company_id;var R=String(a[0].role||'').toLowerCase(),role=/both|معا/.test(R)?'both':(/super|oper|مسي|مشغل/.test(R)?'supervisor':'manager');set0.call(localStorage,'cg_role',role);
+CID=a[0].company_id;var R=String(a[0].role||'').toLowerCase(),role=/both|معا/.test(R)?'both':(/super|oper|مسي|مشغل/.test(R)?'supervisor':'manager');set0.call(localStorage,'cg_role',role);setTimeout(function(){try{if(window.cgApply)window.cgApply()}catch(e){}},150);
 return pullRemote().then(function(r){
 var row=r&&r[0],rev=getRev(),dirty=isDirty();
 if(hasData(row)){
