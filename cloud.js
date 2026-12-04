@@ -75,7 +75,7 @@ function isDirty(){return localStorage.getItem(DY)==='1'}
 function hasData(row){return !!(row&&row.data&&Object.keys(row.data).length)}
 function pullRemote(){return api('company_data?select=data,updated_at&company_id=eq.'+CID)}
 function adopt(row,note){
-if(!note&&sig(localStorage.getItem(LS))===sig(JSON.stringify(withTab(row.data)))){setRev(row.updated_at);setDirty(false);set0.call(localStorage,BS,JSON.stringify(row.data));return}
+if(!note&&sig(localStorage.getItem(LS))===sig(JSON.stringify(withTab(row.data)))){setRev(row.updated_at);setDirty(false);set0.call(localStorage,BS,JSON.stringify(row.data));applyLocal();return}
 var cur=localStorage.getItem(LS);
 if(cur&&cur!==JSON.stringify(row.data))set0.call(localStorage,'cg_prev',JSON.stringify({t:Date.now(),d:cur}));
 set0.call(localStorage,LS,JSON.stringify(withTab(row.data)));
@@ -176,7 +176,7 @@ box('<div style="width:100%;max-width:360px"><h2 style="text-align:center">Cloud
 document.getElementById('cgb').onclick=function(){
 var e=document.getElementById('cge').value.trim(),p=document.getElementById('cgp').value;
 document.getElementById('cgm').textContent='جاري الدخول...';
-fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:H(),body:JSON.stringify({email:e,password:p})}).then(J).then(function(d){if(!d.access_token){return login('رُفض الدخول: '+(d.error_code||d.msg||d.error_description||'بلا رمز'))}
+fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:H(),body:JSON.stringify({email:e,password:p})}).then(J).then(function(d){
 if(d.access_token){keep(d);boot()}else login('البريد أو كلمة المرور غير صحيحة')
 }).catch(function(){login('تعذّر الاتصال بالإنترنت')})
 }
