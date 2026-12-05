@@ -61,8 +61,8 @@ function uniqueMp(serverMp,localMp){
  });
  return out
 }
-function withTab(data){var cur={};try{cur=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}var o=JSON.parse(JSON.stringify(data||{}));delete o.tab;if(cur.tab!==undefined)o.tab=cur.tab;return o}
-function noTab(d){var o=JSON.parse(JSON.stringify(d||{}));delete o.tab;return o}
+function withTab(data){var cur={};try{cur=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}var o=JSON.parse(JSON.stringify(data||{}));delete o.tab;delete o.role;if(cur.tab!==undefined)o.tab=cur.tab;if(cur.role!==undefined)o.role=cur.role;return o}
+function noTab(d){var o=JSON.parse(JSON.stringify(d||{}));delete o.tab;delete o.role;return o}
 function applyLocal(){
 try{if(window.cgApply&&window.S){var cur=JSON.parse(localStorage.getItem(LS)||'{}');var tab=window.S.tab;var n=JSON.parse(JSON.stringify(cur));if(tab!==undefined)n.tab=tab;window.S=n;window.cgApply();return true}}catch(e){}
 return false
@@ -196,7 +196,7 @@ function boot(){
 box('<p>جاري المزامنة...</p>');
 api('profiles?select=company_id,role&user_id=eq.'+S.uid).then(function(a){
 if(!a||!a[0]||!a[0].company_id){S=null;localStorage.removeItem(SK);localStorage.removeItem('cg_role');return login('هذا الحساب غير مربوط بشركة')}
-CID=a[0].company_id;var R=String(a[0].role||'').toLowerCase(),role=/both|معا/.test(R)?'both':(/super|oper|مسي|مشغل/.test(R)?'supervisor':'manager');set0.call(localStorage,'cg_role',role);setTimeout(function(){try{if(window.cgApply)window.cgApply()}catch(e){}},150);
+CID=a[0].company_id;var R=String(a[0].role||'').toLowerCase(),role=/both|معا/.test(R)?'both':(/super|oper|مسي|مشغل/.test(R)?'supervisor':'manager');set0.call(localStorage,'cg_role',role);try{var L9=JSON.parse(localStorage.getItem(LS)||'null');if(L9&&L9.role!==role){L9.role=role;set0.call(localStorage,LS,JSON.stringify(L9));if(!applyLocal()&&!sessionStorage.getItem('cg_rolefix')){sessionStorage.setItem('cg_rolefix','1');location.reload();return}}sessionStorage.removeItem('cg_rolefix')}catch(e){}setTimeout(function(){try{if(window.cgApply)window.cgApply()}catch(e){}},150);
 return pullRemote().then(function(r){
 var row=r&&r[0],rev=getRev(),dirty=isDirty();
 if(hasData(row)){
