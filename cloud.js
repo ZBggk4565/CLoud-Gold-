@@ -49,6 +49,18 @@ return out
 }
 function numOf(s){var m=/(\d{5})/.exec(String(s||''));return m?Number(m[1]):0}
 function renumber(e,max){var m=/(\d{5})/.exec(String(e.no||''));if(!m)return e;var x=JSON.parse(JSON.stringify(e));x.no=String(x.no).replace(/\d{5}/,String(max+1).padStart(5,'0'));return x}
+function mergeMp(baseMp,localMp,serverMp){
+ var bj={},lj={},sj={},out=[];
+ (baseMp||[]).forEach(function(x){bj[JSON.stringify(x)]=1});
+ (localMp||[]).forEach(function(x){lj[JSON.stringify(x)]=1});
+ (serverMp||[]).forEach(function(x){sj[JSON.stringify(x)]=1});
+ (serverMp||[]).forEach(function(x){var k=JSON.stringify(x);
+   if(bj[k]&&!lj[k])return;   // removed on this phone (it was in the last synced copy) -> stays removed
+   out.push(x)});
+ (localMp||[]).forEach(function(x){var k=JSON.stringify(x);
+   if(!sj[k]&&!bj[k])out.push(x)}); // created on this phone -> add
+ return out
+}
 function uniqueMp(serverMp,localMp){
  var seen={},max=0,out=[];
  (serverMp||[]).forEach(function(x){seen[String(x.no)]=1;max=Math.max(max,numOf(x.no))});
@@ -113,7 +125,7 @@ if(!plain&&localStorage.getItem('cg_role')==='manager'&&sessionStorage.getItem('
  return pullRemote().then(function(r){
   var row=r&&r[0];
   if(!hasData(row)){busy=false;return push(retry,true)}
-  var merged=JSON.parse(JSON.stringify(row.data));merged.mp=uniqueMp(row.data.mp,d.mp||[]);
+  var baseS=null;try{baseS=JSON.parse(localStorage.getItem(BS)||'null')}catch(e){}var merged=JSON.parse(JSON.stringify(row.data));merged.mp=uniqueMp(row.data.mp,mergeMp(baseS&&baseS.mp,d.mp||[],row.data.mp||[]));
   return api('company_data?company_id=eq.'+CID+'&updated_at=eq.'+encodeURIComponent(row.updated_at),'PATCH',{data:merged,updated_at:new Date().toISOString()},{'Prefer':'return=representation'})
    .then(function(a){
     if(a&&a[0]){unwarn();setRev(a[0].updated_at);set0.call(localStorage,BS,JSON.stringify(a[0].data));var same2=sig(localStorage.getItem(LS))===sig(JSON.stringify(a[0].data));if(!same2){set0.call(localStorage,LS,JSON.stringify(withTab(a[0].data)));lastSig=sig(JSON.stringify(a[0].data));setDirty(false);busy=false;if(!applyLocal()){if(!sessionStorage.getItem('cg_reloaded_'+a[0].updated_at)){sessionStorage.setItem('cg_reloaded_'+a[0].updated_at,'1');location.reload()}}return}setDirty(false);lastSig=sig(raw);busy=false;return}
