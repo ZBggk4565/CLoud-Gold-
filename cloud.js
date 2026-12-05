@@ -189,9 +189,8 @@ if(isDirty()&&!confirm('لم تُحفظ آخر تعديلاتك في السحا�
 localStorage.removeItem(SK);localStorage.removeItem(LS);localStorage.removeItem('cg_role');localStorage.removeItem(RV);localStorage.removeItem(DY);localStorage.removeItem(BS);sessionStorage.removeItem('cg_as');sessionStorage.removeItem(FL);location.reload()})};
 document.body.appendChild(b)
 }
-function badge(){try{var b=document.getElementById('cg_badge');if(!b){b=document.createElement('div');b.id='cg_badge';b.style.cssText='position:fixed;bottom:4px;left:4px;z-index:99990;background:#222;color:#fff;font-size:11px;padding:3px 6px;border-radius:6px;direction:ltr';document.body.appendChild(b)}b.textContent=(sessionStorage.getItem('cg_email')||'?')+' | role='+(localStorage.getItem('cg_role')||'-')}catch(e){}}
 function redraw(){try{if(window.cgApply)window.cgApply()}catch(e){}}
-function go(){badge();redraw();setTimeout(redraw,600);setTimeout(redraw,2000);lastSig=sig(localStorage.getItem(LS));if(!localStorage.getItem(BS)&&!isDirty())set0.call(localStorage,BS,localStorage.getItem(LS));ready=true;if(window.cgApply)window.cgApply();done();out();note()}
+function go(){redraw();setTimeout(redraw,600);setTimeout(redraw,2000);lastSig=sig(localStorage.getItem(LS));if(!localStorage.getItem(BS)&&!isDirty())set0.call(localStorage,BS,localStorage.getItem(LS));ready=true;if(window.cgApply)window.cgApply();done();out();note()}
 function boot(){
 box('<p>جاري المزامنة...</p>');
 api('profiles?select=company_id,role&user_id=eq.'+S.uid).then(function(a){
