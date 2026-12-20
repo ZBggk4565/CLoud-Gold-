@@ -241,5 +241,6 @@ return (x&&x.mc?'<div style="font-size:14px;font-weight:700;direction:ltr;margin
 return h
 }
 }
+if(typeof window.draw==='function'&&window.S&&window.S.role)window.draw();
 }catch(e){}
 });
